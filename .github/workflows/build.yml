@@ -1,0 +1,45 @@
+
+name: Build SMS Simulator APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SMSimulator.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Unpack project
+        run: |
+          mkdir SMSimulator
+          unzip -q SMSimulator.zip -d SMSimulator
+          chmod +x SMSimulator/gradlew
+
+      - name: Build APK
+        working-directory: SMSimulator
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMSimulator-debug-apk
+          path: SMSimulator/app/build/outputs/apk/debug/app-debug.apk
